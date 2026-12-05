@@ -169,10 +169,11 @@
     .empty-chart { text-align: center; color: #8DA2BE; font-size: 0.82rem; padding: 30px 0; }
 
     /* Form Controls */
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .row > div { min-width: 0; }
     label { display: block; font-size: 0.76rem; font-weight: 700; margin-top: 10px; color: var(--blue); }
     input, textarea {
-      width: 100%; padding: 10px 12px; margin-top: 4px;
+      width: 100%; min-width: 0; padding: 10px 12px; margin-top: 4px;
       border: 1.5px solid #D5E2F0; border-radius: 12px;
       font-size: 16px; font-family: inherit;
       background: var(--cream); color: var(--text);
@@ -188,6 +189,28 @@
     .ai-panel label:first-child { margin-top: 0; }
     .ai-help, .ai-status {
       font-size: 0.75rem; line-height: 1.45; color: #475569; margin-top: 8px;
+    }
+    .key-link {
+      color: var(--blue);
+      font-weight: 700;
+    }
+    .key-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: end;
+    }
+    .key-row label { grid-column: 1 / -1; }
+    .clear-key-btn {
+      height: 43px;
+      margin-top: 4px;
+      padding: 0 10px;
+      border: 1.5px solid #C6D7E8;
+      border-radius: 12px;
+      background: #fff;
+      color: #64748B;
+      font-size: 0.75rem;
+      font-weight: 700;
     }
     button.ai-btn {
       width: 100%; padding: 11px; margin-top: 10px;
@@ -356,9 +379,16 @@
         </div>
       </div>
       <div class="ai-panel">
-        <label for="geminiKeyInput">Gemini API key</label>
-        <input type="password" id="geminiKeyInput" autocomplete="off" spellcheck="false" placeholder="Enter your API key" />
-        <div class="ai-help">Your key stays in this page and is not saved. Direct browser use exposes it to this page session, so use a backend proxy for a public/shared app.</div>
+        <div class="key-row">
+          <label for="geminiKeyInput">Gemini API key</label>
+          <input type="password" id="geminiKeyInput" autocomplete="off" spellcheck="false" placeholder="Enter your API key" />
+          <button type="button" class="clear-key-btn" onclick="clearApiKey()">Clear</button>
+        </div>
+        <div class="ai-help">
+          The key is saved only in this browser and will fill automatically when you return.
+          Get a key from <a class="key-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+          A public website cannot keep a browser-used key fully secret.
+        </div>
         <label for="foodInput">What did you eat today?</label>
         <textarea id="foodInput" placeholder="Include portions if you know them, e.g. 1 bowl of chicken ramen and 2 strawberries"></textarea>
         <button type="button" class="ai-btn" id="estimateBtn" onclick="estimateFood()">Estimate & Fill Nutrition ✦</button>
@@ -405,9 +435,26 @@
   <script>
     const START_WEIGHT = 52.0;
     const GOAL_WEIGHT = 48.0;
+    const GEMINI_KEY_STORAGE = "goalGeminiApiKey";
     let logs = JSON.parse(localStorage.getItem("goalLogsV3")) || [];
 
     document.getElementById("entryDate").valueAsDate = new Date();
+    const geminiKeyInput = document.getElementById("geminiKeyInput");
+    geminiKeyInput.value = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+    geminiKeyInput.addEventListener("input", () => {
+      const key = geminiKeyInput.value.trim();
+      if (key) {
+        localStorage.setItem(GEMINI_KEY_STORAGE, key);
+      } else {
+        localStorage.removeItem(GEMINI_KEY_STORAGE);
+      }
+    });
+
+    function clearApiKey() {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      geminiKeyInput.value = "";
+      document.getElementById("aiStatus").textContent = "Saved API key cleared.";
+    }
 
     function switchTab(tabName, btn) {
       document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active'));
