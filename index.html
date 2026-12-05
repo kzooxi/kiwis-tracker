@@ -178,6 +178,16 @@
       font-size: 16px; font-family: inherit;
       background: var(--cream); color: var(--text);
     }
+    input[type="date"], input[type="number"] {
+      height: 44px;
+      display: block;
+      appearance: none;
+      -webkit-appearance: none;
+      text-align: left;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
+    }
     input:focus, textarea:focus { outline: none; border-color: var(--blue); background: #fff; }
     textarea { resize: vertical; min-height: 60px; }
     .ai-panel {
