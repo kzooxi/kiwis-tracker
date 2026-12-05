@@ -210,6 +210,24 @@
       display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
     }
     li:last-child { border-bottom: none; }
+    .backup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .backup-btn {
+      width: 100%;
+      padding: 10px;
+      border: 1.5px solid var(--blue);
+      border-radius: 99px;
+      background: var(--blue-light);
+      color: var(--blue);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #backupFileInput { display: none; }
     .entry-main { font-size: 0.88rem; }
     .entry-date { font-weight: 700; color: var(--blue); }
     .entry-note {
@@ -360,6 +378,11 @@
         <span class="vip-badge" id="totalLogsBadge">0 ENTRIES</span>
       </div>
       <ul id="historyList"></ul>
+      <div class="backup-actions">
+        <button type="button" class="backup-btn" onclick="exportLogs()">Export backup</button>
+        <button type="button" class="backup-btn" onclick="document.getElementById('backupFileInput').click()">Restore backup</button>
+        <input type="file" id="backupFileInput" accept="application/json,.json" onchange="importLogs(event)" />
+      </div>
     </div>
   </div>
 
@@ -600,6 +623,56 @@
       logs.splice(index, 1);
       localStorage.setItem("goalLogsV3", JSON.stringify(logs));
       render();
+    }
+
+    function exportLogs() {
+      const backup = {
+        app: "kiwis-tracker",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        logs
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `kiwis-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importLogs(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const backup = JSON.parse(String(reader.result));
+          if (!Array.isArray(backup.logs)) throw new Error("This file does not contain a valid tracker backup.");
+
+          const validLogs = backup.logs.every(entry =>
+            entry && typeof entry === "object" &&
+            typeof entry.date === "string" &&
+            ["weight", "calories", "protein", "note"].every(key =>
+              entry[key] === undefined || typeof entry[key] === "string"
+            )
+          );
+          if (!validLogs) throw new Error("One or more journal entries are invalid.");
+
+          logs = backup.logs;
+          localStorage.setItem("goalLogsV3", JSON.stringify(logs));
+          render();
+          alert(`Restored ${logs.length} journal entries.`);
+        } catch (error) {
+          alert(`Could not restore backup: ${error.message}`);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
     }
 
     render();
